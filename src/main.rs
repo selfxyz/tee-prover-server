@@ -166,7 +166,7 @@ async fn main() {
     {
         use attestation::chain::{
             chain_id, needs_sepolia_registration, register_prover_key, retry, secret_names,
-            ProverChainConfig, CELO_SEPOLIA_CHAIN_ID, REGISTRATION_ATTEMPTS,
+            ProverChainConfig, CELO_SEPOLIA_CHAIN_ID, CONFIG_SUFFIXES, REGISTRATION_ATTEMPTS,
             REGISTRATION_BACKOFF, SEPOLIA_SECRET_PREFIX,
         };
 
@@ -180,25 +180,29 @@ async fn main() {
             prefix: &str,
         ) -> ProverChainConfig {
             let mut values = Vec::new();
-            for secret_id in secret_names(prefix) {
+            let secret_ids = secret_names(prefix);
+            for (i, role) in CONFIG_SUFFIXES.iter().enumerate() {
                 let name =
-                    format!("projects/{}/secrets/{}/versions/latest", project, secret_id);
+                    format!("projects/{}/secrets/{}/versions/latest", project, secret_ids[i]);
+                // Failures name the secret by prefix and role (the same thing
+                // as its name: `<prefix><role>`), never its contents. Built from
+                // the constants rather than from the secret id so nothing that
+                // touched the secret lookup flows into the message.
                 let resp = client
                     .access_secret_version()
                     .set_name(name)
                     .send()
                     .await
                     .unwrap_or_else(|e| {
-                        // Names the secret, never its contents.
-                        panic!("failed to read secret {secret_id} from Secret Manager: {e}")
+                        panic!("failed to read secret {prefix}{role} from Secret Manager: {e}")
                     });
                 let value = String::from_utf8(
                     resp.payload
-                        .unwrap_or_else(|| panic!("secret {secret_id} has no payload"))
+                        .unwrap_or_else(|| panic!("secret {prefix}{role} has no payload"))
                         .data
                         .to_vec(),
                 )
-                .unwrap_or_else(|_| panic!("secret {secret_id} is not valid UTF-8"));
+                .unwrap_or_else(|_| panic!("secret {prefix}{role} is not valid UTF-8"));
                 values.push(value);
             }
 

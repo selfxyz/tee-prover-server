@@ -64,7 +64,7 @@ pub const CELO_SEPOLIA_CHAIN_ID: u64 = 11142220;
 pub const SEPOLIA_SECRET_PREFIX: &str = "sepolia-PROVER_";
 
 /// The per-chain secret suffixes, in the order `secret_names` returns them.
-const CONFIG_SUFFIXES: [&str; 3] = ["RPC_URL", "HUB_ADDRESS", "TEE_PRIVATE_KEY"];
+pub const CONFIG_SUFFIXES: [&str; 3] = ["RPC_URL", "HUB_ADDRESS", "TEE_PRIVATE_KEY"];
 
 /// Attempts per network step, and the base of the exponential backoff between
 /// them.
