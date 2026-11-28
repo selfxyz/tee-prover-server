@@ -203,6 +203,31 @@ def split(v):
     return [x.strip() for x in (v or "").split(",") if x.strip()]
 
 
+def github_slug(url):
+    """"owner/repo" when url points at a repository on github.com, else None.
+
+    Parses the host rather than looking for "github.com" anywhere in the string,
+    so https://evil.example/github.com/x or https://github.com.evil.example/x
+    are not treated as GitHub. Handles the forms .gitmodules and Package.swift
+    use: https/http/git+https/ssh URLs, scp-style git@github.com:owner/repo,
+    and the scheme-less github.com/owner/repo shorthand."""
+    u = url.strip()
+    if "://" not in u:
+        m = re.match(r"^[^/@:]+@([^/:]+):(.*)$", u)  # scp-style user@host:path
+        u = f"ssh://git@{m.group(1)}/{m.group(2)}" if m else "https://" + u
+    try:
+        p = urllib.parse.urlparse(u)
+        host = (p.hostname or "").lower()
+    except ValueError:
+        return None
+    if host not in ("github.com", "www.github.com"):
+        return None
+    parts = [x for x in p.path.split("/") if x]
+    if len(parts) < 2:
+        return None
+    return parts[0] + "/" + re.sub(r"\.git$", "", parts[1])
+
+
 GRADLE_CONF = re.compile(r"(implementation|api|compileonly|runtimeonly|kapt|ksp|annotationprocessor)$", re.I)
 
 
@@ -349,9 +374,9 @@ def submodule_rows(a, lk, first_party):
             shas[name] = meta.split()[2]
     whole = a.path in ("", ".")
     mods = [m for m in mods if whole or m["path"].startswith(a.path.rstrip("/") + "/")]
-    slug = lambda u: re.sub(r"\.git$", "", re.sub(r"^(https://|git@)github\.com[/:]", "", u))
+    slug = lambda u: github_slug(u) or re.sub(r"\.git$", "", u)
     isfp = lambda u: any(x.strip("@/").lower() in u.lower() for x in first_party)
-    lic = lk.github(sorted(slug(m["url"]) for m in mods if "github.com" in m["url"] and not isfp(m["url"])))
+    lic = lk.github(sorted(github_slug(m["url"]) for m in mods if github_slug(m["url"]) and not isfp(m["url"])))
     rows = []
     for m in mods:
         e = lic.get(slug(m["url"]), {"lic": "", "src": "first-party, not looked up" if isfp(m["url"]) else "not looked up"})
@@ -374,9 +399,9 @@ def swift_rows(a, lk, first_party):
             for m in re.finditer(r"\.package\(\s*(?:name:\s*\"[^\"]*\"\s*,\s*)?url:\s*\"([^\"]+)\"\s*,\s*(.*)$", txt, re.M):
                 req = re.sub(r"\)\s*,?\s*(//.*)?$", "", re.sub(r"\s+", " ", m.group(2)).strip()).replace('"', "'")
                 pk.setdefault(m.group(1), (req, "declared"))
-    slug = lambda u: re.sub(r"\.git$", "", re.sub(r"^(https://|git@)github\.com[/:]", "", u))
+    slug = lambda u: github_slug(u) or re.sub(r"\.git$", "", u)
     isfp = lambda n: any(x.strip("@/").lower() in n.lower() for x in first_party)
-    lic = lk.github(sorted(slug(u) for u in pk if "github.com" in u and not isfp(u)))
+    lic = lk.github(sorted(github_slug(u) for u in pk if github_slug(u) and not isfp(u)))
     rows = []
     for url, (ver, how) in sorted(pk.items()):
         n = slug(url)
