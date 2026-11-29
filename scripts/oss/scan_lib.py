@@ -203,22 +203,31 @@ def split(v):
     return [x.strip() for x in (v or "").split(",") if x.strip()]
 
 
+GITHUB_URL_SCHEMES = ("http", "https", "git", "ssh", "git+ssh")
+
+
 def github_slug(url):
     """"owner/repo" when url points at a repository on github.com, else None.
 
     Parses the host rather than looking for "github.com" anywhere in the string,
     so https://evil.example/github.com/x or https://github.com.evil.example/x
-    are not treated as GitHub. Handles the forms .gitmodules and Package.swift
-    use: https/http/git+https/ssh URLs, scp-style git@github.com:owner/repo,
-    and the scheme-less github.com/owner/repo shorthand."""
+    are not treated as GitHub. Only these forms are accepted: http, https, git,
+    ssh and git+ssh URLs (scheme case-insensitive), and scp-style
+    user@host:owner/repo (e.g. git@github.com:owner/repo.git). Anything else,
+    such as file://, git+https://, ftp:// or the scheme-less github.com/owner/repo
+    shorthand, returns None."""
     u = url.strip()
     if "://" not in u:
         m = re.match(r"^[^/@:]+@([^/:]+):(.*)$", u)  # scp-style user@host:path
-        u = f"ssh://git@{m.group(1)}/{m.group(2)}" if m else "https://" + u
+        if not m:
+            return None
+        u = f"ssh://git@{m.group(1)}/{m.group(2)}"
     try:
         p = urllib.parse.urlparse(u)
         host = (p.hostname or "").lower()
     except ValueError:
+        return None
+    if p.scheme.lower() not in GITHUB_URL_SCHEMES:
         return None
     if host not in ("github.com", "www.github.com"):
         return None
