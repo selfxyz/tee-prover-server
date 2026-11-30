@@ -23,6 +23,9 @@
     },
     "jsonpath": {
       "underscore": "1.13.8"
+    },
+    "@zk-email/helpers": {
+      "snarkjs": "0.7.6"
     }
   }
 }
