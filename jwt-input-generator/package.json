@@ -14,7 +14,7 @@
     "@zk-kit/eddsa-poseidon": "^1.1.0",
     "node-forge": "^1.4.4",
     "poseidon-lite": "^0.3.0",
-    "tsx": "^4.21.0"
+    "tsx": "^4.23.15"
   },
   "devDependencies": {},
   "overrides": {
