@@ -66,19 +66,6 @@ jobs:
           gcloud auth configure-docker ${{ env.GAR_REGISTRY }} --quiet
           # trigger ci
 
-      - name: Install aws cli
-        run: |
-          if ! command -v aws &> /dev/null; then
-            curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-            unzip awscliv2.zip
-            sudo ./aws/install
-          fi
-
-      - name: Login to AWS
-        run: |
-          aws --profile default configure set aws_access_key_id ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws --profile default configure set aws_secret_access_key ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-
       # - name: Download and unpack artifact
       #   run: |
       #     curl -L \
