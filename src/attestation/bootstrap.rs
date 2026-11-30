@@ -127,7 +127,7 @@ pub async fn bootstrap(
             // boot error.
             Ok(_) => {
                 eprintln!(
-                    "bootstrap: succeeded but failed to clean up {tmp}: {cleanup_err}"
+                    "bootstrap: succeeded but failed to clean up its tmp_* work directory: {cleanup_err}"
                 );
             }
             // The body already failed: that error is the one that explains why
@@ -135,7 +135,7 @@ pub async fn bootstrap(
             // Surface the cleanup failure too, just not as the returned error.
             Err(body_err) => {
                 eprintln!(
-                    "bootstrap: cleanup of {tmp} failed ({cleanup_err}) after bootstrap error: {body_err}"
+                    "bootstrap: cleanup of its tmp_* work directory failed ({cleanup_err}) after bootstrap error: {body_err}"
                 );
             }
         }
