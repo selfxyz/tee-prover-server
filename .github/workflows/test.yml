@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # The comment that used to live here said a toolchain step was
       # unnecessary because the runners already have Rust, and that if their
@@ -64,7 +64,7 @@ jobs:
       # so those tests would go red asserting `Valid`, which is the loud
       # failure we want rather than a silent one.
       - name: Install Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -81,7 +81,7 @@ jobs:
         run: npm ci
 
       - name: Cache cargo registry and build artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
