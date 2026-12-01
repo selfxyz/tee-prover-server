@@ -4,9 +4,8 @@ use jsonrpsee::proc_macros::rpc;
 use jsonrpsee::types;
 use jsonrpsee::{types::ErrorObjectOwned, ResponsePayload};
 use p256::ecdh::EphemeralSecret;
-use p256::elliptic_curve::sec1::ToEncodedPoint;
-use p256::elliptic_curve::PublicKey;
-use rand_core::OsRng;
+use p256::elliptic_curve::sec1::ToSec1Point;
+use p256::elliptic_curve::{Generate, PublicKey};
 use sqlx::Pool;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -105,8 +104,16 @@ impl RpcServer for RpcServerImpl {
             ));
         };
 
-        let mut rng = OsRng;
-        let my_private_key = EphemeralSecret::random(&mut rng);
+        let my_private_key = match EphemeralSecret::try_generate_from_rng(&mut getrandom::SysRng) {
+            Ok(key) => key,
+            Err(err) => {
+                return ResponsePayload::error(ErrorObjectOwned::owned::<String>(
+                    types::ErrorCode::InternalError.code(), //INTERNAL_SERVER_ERROR
+                    format!("OS random number generator failed: {:?}", err),
+                    None,
+                ));
+            }
+        };
         let my_public_key = PublicKey::from(&my_private_key);
 
         let their_public_key = match PublicKey::from_sec1_bytes(&user_pubkey) {
@@ -121,8 +128,8 @@ impl RpcServer for RpcServerImpl {
         };
 
         let their_public_key_compressed =
-            their_public_key.to_encoded_point(true).to_bytes().to_vec();
-        let my_public_key_compressed = my_public_key.to_encoded_point(true).to_bytes().to_vec();
+            their_public_key.to_sec1_point(true).to_bytes().to_vec();
+        let my_public_key_compressed = my_public_key.to_sec1_point(true).to_bytes().to_vec();
 
         let their_public_key_string =
             general_purpose::STANDARD.encode(&their_public_key_compressed);
