@@ -33,7 +33,7 @@ sha2 = "0.10"
 # KYC (EdDSA over BabyJubJub)
 light-poseidon = "0.4.0"
 ark-bn254 = "0.5.0"
-ark-ff = "0.5.0"
+ark-ff = "0.6.0"
 num-traits = "0.2"
 # babyjubjub-rs's default "blake-hash" backend hits an unimplemented SIMD
 # dispatch path in ppv-lite86 on this toolchain; its "aarch64" feature swaps
