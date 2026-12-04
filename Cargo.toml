@@ -48,7 +48,7 @@ ff_ce = "0.11.0"
 
 # secp256k1 enclave signing key (attestation)
 k256 = { version = "0.13", features = ["ecdsa"] }
-alloy-primitives = "0.8"
+alloy-primitives = "1.6"
 alloy-sol-types = "0.8"
 rand = "0.8"
 hex = "0.4"
