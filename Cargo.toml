@@ -15,7 +15,7 @@ clap = { version = "4.3", features = ["derive"] }
 
 # attestation 
 hyper = { version = "0.14", features = ["client", "tcp"] }
-hyperlocal = "0.8"
+hyperlocal = "0.9"
 base64 = "0.22"
 google-cloud-secretmanager-v1 = "0.4.4"
 
