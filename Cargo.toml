@@ -44,7 +44,7 @@ babyjubjub-rs = { version = "0.0.11", default-features = false, features = ["aar
 # plain decimal, so converting to/from the decimal strings the circuit input
 # JSON uses goes through this crate's own to_hex/from_hex, its canonical
 # serialization pair (the same one babyjubjub-rs uses internally).
-ff_ce = "0.11.0"
+ff_ce = "0.14.3"
 
 # secp256k1 enclave signing key (attestation)
 k256 = { version = "0.13", features = ["ecdsa"] }

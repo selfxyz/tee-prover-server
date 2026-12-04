@@ -1269,7 +1269,7 @@ checksum = "5711413242ffbd385a283d7750768c3c7c7925f1ede260ff05fa34a482c69b25"
 dependencies = [
  "arrayref",
  "blake",
- "ff_ce",
+ "ff_ce 0.11.0",
  "generic-array",
  "lazy_static",
  "num",
@@ -2273,6 +2273,18 @@ dependencies = [
  "ff_derive_ce",
  "hex",
  "rand 0.4.6",
+]
+
+[[package]]
+name = "ff_ce"
+version = "0.14.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b538e4231443a5b9c507caee3356f016d832cf7393d2d90f03ea3180d4e3fbc"
+dependencies = [
+ "byteorder",
+ "hex",
+ "rand 0.4.6",
+ "serde",
 ]
 
 [[package]]
@@ -4076,7 +4088,7 @@ version = "0.0.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c76e4996e3d9572d8b5cd56f495dda3fb748fd4cd6bdca754270b8b66a9a2dd3"
 dependencies = [
- "ff_ce",
+ "ff_ce 0.11.0",
  "rand 0.4.6",
  "serde_json",
 ]
@@ -5665,7 +5677,7 @@ dependencies = [
  "babyjubjub-rs",
  "base64",
  "clap",
- "ff_ce",
+ "ff_ce 0.14.3",
  "futures",
  "getrandom 0.4.3",
  "google-cloud-secretmanager-v1",
