@@ -106,7 +106,7 @@ dependencies = [
  "c-kzg",
  "derive_more",
  "either",
- "k256",
+ "k256 0.13.4",
  "once_cell",
  "rand 0.8.8",
  "secp256k1 0.30.0",
@@ -365,7 +365,7 @@ dependencies = [
  "hashbrown 0.15.2",
  "indexmap 2.7.0",
  "itoa",
- "k256",
+ "k256 0.13.4",
  "keccak-asm",
  "paste",
  "proptest",
@@ -393,7 +393,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexmap 2.7.0",
  "itoa",
- "k256",
+ "k256 0.13.4",
  "keccak-asm",
  "paste",
  "proptest",
@@ -556,7 +556,7 @@ dependencies = [
  "auto_impl",
  "either",
  "elliptic-curve 0.13.8",
- "k256",
+ "k256 0.13.4",
  "thiserror 2.0.11",
 ]
 
@@ -571,7 +571,7 @@ dependencies = [
  "alloy-primitives 1.6.1",
  "alloy-signer",
  "async-trait",
- "k256",
+ "k256 0.13.4",
  "rand 0.8.8",
  "thiserror 2.0.11",
 ]
@@ -3500,7 +3500,21 @@ dependencies = [
  "once_cell",
  "serdect 0.2.0",
  "sha2 0.10.9",
- "signature 2.2.0",
+]
+
+[[package]]
+name = "k256"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93f50113171a713f4a4231ef82eb26703607139b35dcb56241f0ceab2ae1f7d8"
+dependencies = [
+ "cpubits",
+ "ecdsa 0.17.0",
+ "elliptic-curve 0.14.3",
+ "primeorder",
+ "sha2 0.11.2",
+ "signature 3.0.0",
+ "wnaf",
 ]
 
 [[package]]
@@ -5673,7 +5687,7 @@ dependencies = [
  "hyper 0.14.32",
  "hyperlocal",
  "jsonrpsee",
- "k256",
+ "k256 0.14.0",
  "light-poseidon",
  "lru 0.19.2",
  "num-bigint 0.4.8",
