@@ -1,6 +1,11 @@
 name: Deploy workflow
 on:
   workflow_dispatch:
+    inputs:
+      fresh:
+        description: Build with --pull --no-cache so OS and Node packages are re-fetched instead of reused from the runner's layer cache
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -18,6 +23,7 @@ jobs:
     with:
       environment: "PRD"
       tag: "latest"
+      fresh: ${{ inputs.fresh || false }}
 
   stg:
     uses: ./.github/workflows/artifacts.yml
@@ -26,3 +32,4 @@ jobs:
     with:
       environment: "STG"
       tag: "stg"
+      fresh: ${{ inputs.fresh || false }}

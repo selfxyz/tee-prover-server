@@ -10,6 +10,11 @@ on:
         description: The tag
         required: true
         type: string
+      fresh:
+        description: Build with --pull --no-cache
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   prod:
@@ -198,16 +203,29 @@ jobs:
 
       - name: Build docker images (latest)
         if: ${{ inputs.tag == 'latest' }}
+        env:
+          FRESH: ${{ inputs.fresh }}
         run: |
           echo "TAG='${{ inputs.tag }}'"
           echo "ARTIFACT_URL='${{ env.ARTIFACT_URL }}'"
+          echo "FRESH='${FRESH}'"
           chmod +x ./build_docker.sh
-          ./build_docker.sh ${{ env.ARTIFACT_URL }} ${{ inputs.tag }}
+          if [ "$FRESH" = "true" ]; then
+            ./build_docker.sh ${{ env.ARTIFACT_URL }} ${{ inputs.tag }} --fresh
+          else
+            ./build_docker.sh ${{ env.ARTIFACT_URL }} ${{ inputs.tag }}
+          fi
       
       - name: Build docker image (cherrypick)
         if: ${{ inputs.tag != 'latest' }}
+        env:
+          FRESH: ${{ inputs.fresh }}
         run: |
-          docker build -f Dockerfile.cherrypick -t ${{ env.ARTIFACT_URL }}/tee-server-cherrypick:latest .
+          FRESH_FLAGS=()
+          if [ "$FRESH" = "true" ]; then
+            FRESH_FLAGS=(--pull --no-cache)
+          fi
+          docker build "${FRESH_FLAGS[@]}" -f Dockerfile.cherrypick -t ${{ env.ARTIFACT_URL }}/tee-server-cherrypick:latest .
 
       - name: Cleanup zkeys
         run: rm -rf zkeys*
