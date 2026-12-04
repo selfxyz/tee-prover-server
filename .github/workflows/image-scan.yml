@@ -1,0 +1,238 @@
+name: Image scan
+on:
+  schedule:
+    - cron: "37 5 * * 1,4" # Mondays and Thursdays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-scan
+  cancel-in-progress: false
+
+# Read-only by design: this job must never build or push. TEE VMs boot the
+# mutable :latest tag, and every new digest is a PCR0 that needs a Safe-approved
+# addPCR0 before it can attest, so rollout stays a human-triggered deploy.
+# This repository is public, so anyone can read its run logs and summaries:
+# findings go only to code scanning (Security tab) and Slack, never to the log.
+jobs:
+  scan:
+    permissions:
+      contents: read
+      id-token: write
+      security-events: write
+    # Same runners as artifacts.yml: the WIF auth is proven there, and the images
+    # carry circuits and zkeys large enough to strain a GitHub-hosted runner's disk.
+    runs-on:
+      - 'self-hosted'
+      - 'selfxyz-org'
+      - 'c4d-highmem-8'
+    timeout-minutes: 240
+
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      GAR_REGISTRY: us-docker.pkg.dev
+      ARTIFACT_REPOSITORY: ${{ secrets.GCP_ARTIFACT_REPOSITORY }}
+      TRIVY_VERSION: 0.76.2
+      TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          token_format: access_token
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT_EMAIL }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          version: ">= 363.0.0"
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.GAR_REGISTRY }} --quiet
+
+      - name: Install Trivy and jq
+        run: |
+          set -euo pipefail
+          if ! command -v jq >/dev/null 2>&1; then
+            (sudo yum -y install jq || (sudo apt-get update && sudo apt-get install -y jq)) || {
+              echo "jq not found and failed to install" >&2; exit 1;
+            }
+          fi
+          mkdir -p "$RUNNER_TEMP/trivy-bin"
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP/trivy-bin" trivy
+          echo "$RUNNER_TEMP/trivy-bin" >> "$GITHUB_PATH"
+
+      # Scans each deployed tag by the digest it points at right now; that digest
+      # is the PCR0 the running VMs attest with. --image-src remote keeps Trivy off
+      # the runner's local Docker images, which may be unpushed local builds.
+      # Never fails on findings: a red run would itself be a public signal. Errors
+      # are counted and fail the job only after the upload.
+      - name: Scan deployed images
+        id: scan
+        run: |
+          # shellcheck disable=SC2016 # literal markdown backticks and jq/awk programs
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/image-scan"
+          mkdir -p "$WORK/tmp" "$WORK/sarif" "$WORK/private"
+          # Keeps Trivy's unpacked layers inside RUNNER_TEMP, which the runner empties after the job.
+          export TMPDIR="$WORK/tmp"
+          IMAGE_BASE="${GAR_REGISTRY}/${PROJECT_ID}/${ARTIFACT_REPOSITORY}"
+
+          # Same variant list build_docker.sh and push_docker.sh build and push.
+          source ./constants.sh
+          if [ "${#PROOFS_SIZES[@]}" -eq 0 ]; then
+            echo "::error::PROOFS_SIZES from constants.sh is empty"
+            exit 1
+          fi
+          TARGETS=()
+          for ITEM in "${PROOFS_SIZES[@]}"; do
+            PROOF="${ITEM%%:*}"
+            SIZE="${ITEM##*:}"
+            NAME="tee-server-${PROOF}"
+            if [[ "$SIZE" != "small" ]]; then NAME+="-${SIZE}"; fi
+            TARGETS+=("${NAME}:latest" "${NAME}:stg")
+          done
+          TARGETS+=("tee-server-cherrypick:latest")
+
+          # Prints the manifest digest the tag points at. Returns 2 if the tag does not exist.
+          resolve_digest() {
+            local code
+            code=$(curl -sS -I -o /dev/null -D "$WORK/headers" -w '%{http_code}' \
+              -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+              -H "Accept: application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json" \
+              "https://${GAR_REGISTRY}/v2/${PROJECT_ID}/${ARTIFACT_REPOSITORY}/$1/manifests/$2") || return 1
+            if [ "$code" = "404" ]; then return 2; fi
+            if [ "$code" != "200" ]; then echo "HTTP ${code}" >&2; return 1; fi
+            tr -d '\r' < "$WORK/headers" | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }'
+          }
+
+          SCANNED=()
+          SKIPPED=()
+          FAILED=()
+          CRITICAL=0
+          HIGH=0
+          for TARGET in "${TARGETS[@]}"; do
+            NAME="${TARGET%%:*}"
+            TAG="${TARGET##*:}"
+            RC=0
+            DIGEST=$(resolve_digest "$NAME" "$TAG") || RC=$?
+            if ! [[ "$RC" -eq 0 && "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              if [ "$TAG" = "stg" ]; then
+                SKIPPED+=("$TARGET")
+              else
+                echo "::error::Could not resolve the digest of ${TARGET} (status ${RC})"
+                FAILED+=("$TARGET")
+              fi
+              continue
+            fi
+
+            RAW="$WORK/private/${NAME}-${TAG}.sarif"
+            if ! trivy image \
+                --quiet \
+                --cache-dir "$WORK/cache" \
+                --image-src remote \
+                --scanners vuln \
+                --pkg-types os,library \
+                --severity CRITICAL,HIGH \
+                --ignore-unfixed \
+                --timeout 60m \
+                --format sarif \
+                --output "$RAW" \
+                "${IMAGE_BASE}/${NAME}@${DIGEST}" > "$WORK/private/${NAME}-${TAG}.log" 2>&1; then
+              echo "::error::Trivy failed on ${TARGET}"
+              FAILED+=("$TARGET")
+              continue
+            fi
+
+            # Trivy writes the image reference into run properties and every result
+            # location; drop the secret-derived registry prefix, keep the image name.
+            # The category gives each image and tag its own alerts, which close on
+            # their own when a later upload for that category has no results.
+            SARIF="$WORK/sarif/${NAME}-${TAG}.sarif"
+            jq --arg full "${IMAGE_BASE}/" --arg path "${PROJECT_ID}/${ARTIFACT_REPOSITORY}/" \
+              --arg category "image-scan/${TARGET}/" \
+              'walk(if type == "string" then (split($full) | join("") | split($path) | join("")) else . end)
+               | .runs |= map(.automationDetails = {id: $category})' "$RAW" > "$SARIF"
+            if grep -qF -e "${PROJECT_ID}/${ARTIFACT_REPOSITORY}" -e "${GAR_REGISTRY}/" "$SARIF"; then
+              echo "::error::The SARIF for ${TARGET} still names the registry; not uploading it"
+              rm -f "$SARIF"
+              FAILED+=("$TARGET")
+              continue
+            fi
+
+            read -r C H < <(jq -r '[.runs[] as $r | $r.results[] | ($r.tool.driver.rules[.ruleIndex].properties.tags // [])]
+              | "\(map(select(index("CRITICAL"))) | length) \(map(select(index("HIGH"))) | length)"' "$SARIF")
+            CRITICAL=$((CRITICAL + C))
+            HIGH=$((HIGH + H))
+            SCANNED+=("$TARGET")
+          done
+
+          # Counts stay in RUNNER_TEMP for the Slack step; they never reach the log or summary.
+          echo "${CRITICAL} ${HIGH}" > "$WORK/private/counts"
+          {
+            echo "## Deployed image scan"
+            echo
+            echo "Results are in the Security tab under Code scanning (tool: Trivy), one category per image and tag."
+            echo
+            echo "Scanned: ${SCANNED[*]:-none}"
+            if [ "${#SKIPPED[@]}" -gt 0 ]; then echo; echo "Not in the registry: ${SKIPPED[*]}"; fi
+            if [ "${#FAILED[@]}" -gt 0 ]; then echo; echo "Could not scan: ${FAILED[*]}"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "uploads=${#SCANNED[@]}"
+            echo "errors=${#FAILED[@]}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload results to code scanning
+        if: ${{ !cancelled() && steps.scan.outputs.uploads != '' && steps.scan.outputs.uploads != '0' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/image-scan/sarif
+
+      # Prints the same line on every run whether or not anything was found, and
+      # never fails, so neither the log nor the run status reveals a finding.
+      - name: Notify Slack
+        if: ${{ !cancelled() }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_SECURITY_WEBHOOK_URL }}
+          REPOSITORY: ${{ github.repository }}
+          ALERTS_URL: ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is:open+tool:Trivy
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_SECURITY_WEBHOOK_URL is not set; no Slack message is sent."
+            exit 0
+          fi
+          CRITICAL=0
+          HIGH=0
+          COUNTS="$RUNNER_TEMP/image-scan/private/counts"
+          if [ -f "$COUNTS" ]; then read -r CRITICAL HIGH < "$COUNTS"; fi
+          if [ "$((CRITICAL + HIGH))" -gt 0 ]; then
+            jq -n --arg repo "$REPOSITORY" --arg url "$ALERTS_URL" --argjson critical "$CRITICAL" --argjson high "$HIGH" \
+              '{text: "\($repo): image scan found fixable critical or high vulnerabilities (critical: \($critical), high: \($high)). \($url)"}' \
+              > "$RUNNER_TEMP/slack.json" 2>/dev/null || true
+            curl -sS -o /dev/null -X POST -H 'Content-Type: application/json' \
+              --data @"$RUNNER_TEMP/slack.json" "$SLACK_WEBHOOK_URL" > /dev/null 2>&1 || true
+          fi
+          exit 0
+
+      - name: Fail on scan errors
+        if: ${{ steps.scan.outputs.errors != '0' }}
+        env:
+          ERRORS: ${{ steps.scan.outputs.errors }}
+        run: |
+          echo "::error::${ERRORS} deployed image(s) could not be scanned. See the run summary."
+          exit 1

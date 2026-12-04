@@ -44,18 +44,3 @@ updates:
     groups:
       actions:
         patterns: ['*']
-
-  # The base images are digest-pinned, so a merged bump changes every image
-  # digest (PCR0) and ships through the normal release and Safe flow.
-  - package-ecosystem: docker
-    directory: /
-    target-branch: staging
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 2
-    commit-message:
-      prefix: chore(deps)
-    groups:
-      base-images:
-        patterns: ['*']
