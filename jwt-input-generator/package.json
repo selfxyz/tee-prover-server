@@ -26,6 +26,9 @@
     },
     "@zk-email/helpers": {
       "snarkjs": "0.7.6"
+    },
+    "rimraf": {
+      "glob": "14.0.6"
     }
   }
 }
