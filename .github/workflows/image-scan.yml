@@ -222,7 +222,7 @@ jobs:
           if [ -f "$COUNTS" ]; then read -r CRITICAL HIGH < "$COUNTS"; fi
           if [ "$((CRITICAL + HIGH))" -gt 0 ]; then
             jq -n --arg repo "$REPOSITORY" --arg url "$ALERTS_URL" --argjson critical "$CRITICAL" --argjson high "$HIGH" \
-              '{text: "\($repo): image scan found fixable critical or high vulnerabilities (critical: \($critical), high: \($high)). \($url)"}' \
+              '{text: "\($repo): image scan found fixable critical or high vulnerabilities (critical: \($critical), high: \($high)). Fix critical within 7 days, high within 30 days.\n\($url)\nTo fix:\n1. Rebuild: gh workflow run deploy.yml -R \($repo) --ref main -f fresh=true\n2. Register each new image digest with addPCR0 on PCR0Manager through the Security Safe.\n3. Roll out the provers as usual.\n4. Check: gh workflow run image-scan.yml -R \($repo) --ref main"}' \
               > "$RUNNER_TEMP/slack.json" 2>/dev/null || true
             curl -sS -o /dev/null -X POST -H 'Content-Type: application/json' \
               --data @"$RUNNER_TEMP/slack.json" "$SLACK_WEBHOOK_URL" > /dev/null 2>&1 || true
