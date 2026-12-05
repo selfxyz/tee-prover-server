@@ -15,11 +15,12 @@ pub fn decrypt(
     let mut ciphertext_with_tag = cipher_text;
     ciphertext_with_tag.extend_from_slice(auth_tag);
 
-    let plaintext_bytes =
-        match cipher.decrypt(Nonce::from_slice(nonce), ciphertext_with_tag.as_ref()) {
-            Ok(plaintext) => plaintext,
-            Err(e) => return Err(e.to_string()),
-        };
+    let nonce = Nonce::try_from(nonce).map_err(|_| "Nonce must be 12 bytes".to_string())?;
+
+    let plaintext_bytes = match cipher.decrypt(&nonce, ciphertext_with_tag.as_ref()) {
+        Ok(plaintext) => plaintext,
+        Err(e) => return Err(e.to_string()),
+    };
 
     match String::from_utf8(plaintext_bytes) {
         Ok(plaintext) => Ok(plaintext),
