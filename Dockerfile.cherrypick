@@ -1,6 +1,6 @@
 ######## Enclave image ########
 
-FROM public.ecr.aws/docker/library/rust:1.91-bookworm AS chef
+FROM public.ecr.aws/docker/library/rust:1.94-bookworm AS chef
 
 # Pinned and --locked: this resolves cargo-chef's own dependency tree fresh on
 # every image build (104 crates, no lockfile of ours involved), which is the

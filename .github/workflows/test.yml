@@ -31,7 +31,7 @@ jobs:
       #   error: failed to parse lock file ... lock file version 4 requires
       #   `-Znext-lockfile-bump`
       # A v4 lockfile needs 1.78, and this project's dependency floor is higher
-      # still -- `alloy`, pulled in by the `chain` feature, requires 1.91.
+      # still -- `sqlx` 0.9 requires 1.94 (see rust-toolchain.toml).
       #
       # rustup-init is what refused to run over the pre-installed toolchain
       # (`error: cannot install while Rust is installed`); RUSTUP_INIT_SKIP_PATH_CHECK
