@@ -1,0 +1,46 @@
+# Findings the gitleaks secret scan should skip (used by the compliance workflow's weekly full-history scan).
+# Each entry is a gitleaks fingerprint: commit:file:rule:line.
+# Every entry was reviewed on 2026-12-02: false positives and test fixtures only; real secrets are never listed here.
+
+# CocoaPods checksum (false-positive, 1)
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/app/ios/Podfile.lock:generic-api-key:1809
+
+# PEM header regex in code (false-positive, 1)
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/utils/genMockPassportData.ts:private-key:314
+
+# attestation JWT fixtures (test-or-sample, 5)
+2335e476e27cfe8d4fee53751ae01545e9d90570:jwt-input-generator/fixtures/synthetic_jwt.txt:jwt:1
+48d0c5aede3fa39d9d7a7442a290368a34d0eaf5:jwt-input-generator/fixtures/synthetic_jwt.txt:jwt:1
+4abe9a4f7bf802c0e0d3b13e7d12a09b757561d5:jwt-input-generator/fixtures/example_jwt.txt:jwt:1
+4abe9a4f7bf802c0e0d3b13e7d12a09b757561d5:jwt-input-generator/fixtures/example_jwt_fail.txt:jwt:1
+6e73360a133162f883891f63f32df08f53ea51dd:jwt-input-generator/fixtures/example_jwt_short_chain.txt:jwt:1
+
+# openpassport mock CSCA/DSC keys (test-or-sample, 28)
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/constants/mockCertificates.ts:private-key:39
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha1_ecdsa_secpk256r1/mock_dsc.key:private-key:4
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha1_rsa_2048/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha1_rsa_2048/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha1_rsa_4096/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha1_rsa_4096/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_brainpoolP256r1/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_brainpoolP256r1/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_ecdsa_secpk256r1/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_3_2048/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_3_2048/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_3_4096/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_3_4096/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_4096/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_4096/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_65537_3072/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsa_65537_3072/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsapss_2048/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsapss_2048/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsapss_4096/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_rsapss_4096/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_secpk384r1_sha1_rsa_65537_4096/mock_csca_key.pem:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha256_secpk384r1_sha1_rsa_65537_4096/mock_dsc_key.pem:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha384_ecdsa_secpk384r1/mock_dsc.key:private-key:4
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha512_rsa_65537_2048/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha512_rsa_65537_2048/mock_dsc.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha512_rsa_65537_4096/mock_csca.key:private-key:1
+9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/mock_certificates/sha512_rsa_65537_4096/mock_dsc.key:private-key:1
