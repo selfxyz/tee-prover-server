@@ -56,9 +56,9 @@ pub async fn set_witness_generated(
     let status: i32 = types::Status::WitnessGenerated.into();
     let now = Utc::now();
 
-    match sqlx::query(&format!(
+    match sqlx::query(
         "UPDATE proofs SET status = $1, witness_generated_at = $2 WHERE request_id = $3",
-    ))
+    )
     .bind(status)
     .bind(now)
     .bind(sqlx::types::Uuid::from(uuid))
