@@ -12,9 +12,9 @@
   "dependencies": {
     "@zk-email/jwt-tx-builder-helpers": "^0.1.0",
     "@zk-kit/eddsa-poseidon": "^1.1.0",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.4.5",
     "poseidon-lite": "^0.3.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "devDependencies": {},
   "overrides": {
