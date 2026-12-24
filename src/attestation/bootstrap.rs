@@ -147,6 +147,8 @@ pub async fn bootstrap(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    use num_bigint::BigUint;
 
     /// The address the synthetic fixture's `eat_nonce` attests. The sidecar now
     /// requires `eat_nonce` to be exactly the nonce list it asked Google to attest,
@@ -177,6 +179,38 @@ mod tests {
         let inputs: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
         assert!(inputs.get("message").is_some());
+    }
+
+    /// The circuit reads the signature as 35 chunks of 120 bits. The fixture's leaf
+    /// key is RSA-3072, so an encoding sized for RSA-2048 drops the top third and
+    /// fails here instead of in witness generation at boot.
+    #[tokio::test]
+    async fn sidecar_passes_the_whole_token_signature_to_the_circuit() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("inputs.json");
+
+        run_input_generator(
+            &synthetic_fixture_address(),
+            out.to_str().unwrap(),
+            Some("fixtures/synthetic_jwt.txt"),
+        )
+        .await
+        .expect("sidecar failed");
+
+        let inputs: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
+        let chunks = inputs["jwt_signature"].as_array().unwrap();
+        assert_eq!(chunks.len(), 35);
+        let actual = chunks.iter().rev().fold(BigUint::from(0u8), |acc, chunk| {
+            (acc << 120u32) + chunk.as_str().unwrap().parse::<BigUint>().unwrap()
+        });
+
+        let token = std::fs::read_to_string("jwt-input-generator/fixtures/synthetic_jwt.txt")
+            .unwrap();
+        let signature = token.trim().rsplit('.').next().unwrap();
+        let signature = URL_SAFE_NO_PAD.decode(signature).unwrap();
+        assert_eq!(signature.len() * 8, 3072);
+        assert_eq!(actual, BigUint::from_bytes_be(&signature));
     }
 
     /// A RELATIVE output path must land where the caller meant, not where the
