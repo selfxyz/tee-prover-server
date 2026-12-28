@@ -60,10 +60,11 @@ function makeCert({ subjectCN, issuerCN, publicKey, signingKey, serial, isCa }) 
   return cert;
 }
 
-console.log('[fixture] generating 3 RSA-2048 keypairs (a few seconds)...');
+console.log('[fixture] generating 3 RSA keypairs (a few seconds)...');
 const root = forge.pki.rsa.generateKeyPair(2048);
 const intermediate = forge.pki.rsa.generateKeyPair(2048);
-const leaf = forge.pki.rsa.generateKeyPair(2048);
+// Google signs Confidential Space tokens with an RSA-3072 leaf key.
+const leaf = forge.pki.rsa.generateKeyPair(3072);
 
 // root self-signed -> signs intermediate -> signs leaf, matching the x5c ordering
 // index.ts expects: [leaf, intermediate, root].

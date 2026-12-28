@@ -8,7 +8,8 @@
 # PEM header regex in code (false-positive, 1)
 9d8cf72aab7421f7020056b7997dfb402a16c0da:witnesscalc/openpassport/common/src/utils/genMockPassportData.ts:private-key:314
 
-# attestation JWT fixtures (test-or-sample, 5)
+# attestation JWT fixtures (test-or-sample, 6)
+9c1e80baba60e3f78d18142cd308fe9d9502919f:jwt-input-generator/fixtures/synthetic_jwt.txt:jwt:1
 2335e476e27cfe8d4fee53751ae01545e9d90570:jwt-input-generator/fixtures/synthetic_jwt.txt:jwt:1
 48d0c5aede3fa39d9d7a7442a290368a34d0eaf5:jwt-input-generator/fixtures/synthetic_jwt.txt:jwt:1
 4abe9a4f7bf802c0e0d3b13e7d12a09b757561d5:jwt-input-generator/fixtures/example_jwt.txt:jwt:1
