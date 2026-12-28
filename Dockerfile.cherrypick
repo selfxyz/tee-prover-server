@@ -33,8 +33,13 @@ RUN cargo build --locked --release --features cherrypick,chain
 
 FROM debian:trixie
 
-RUN apt-get update
-RUN apt-get install build-essential cmake libgmp-dev libsodium-dev nasm curl m4 netcat-traditional socat iproute2 git jq unzip libc6 -y
+# One RUN, with upgrade: a standalone `RUN apt-get update` layer stays cached
+# between non-fresh builds, and packages that ship in debian:trixie itself
+# (libzstd1, and openssl/libssl3t64 once present) are never upgraded by
+# `apt-get install`. Upgrading here picks up Debian security fixes at build time.
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install build-essential cmake libgmp-dev libsodium-dev nasm curl m4 netcat-traditional socat iproute2 git jq unzip libc6 -y
 
 # Node + the vendored JWT attestation sidecar, identical to Dockerfile.tee.
 # tee-server requires the attestation bootstrap unconditionally — it is NOT gated on
@@ -47,7 +52,12 @@ RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install
 
 WORKDIR /jwt/jwt-input-generator
 COPY jwt-input-generator/package*.json ./
-RUN npm ci --omit=dev
+# npm (and npx) are removed right after `npm ci`: nothing at runtime calls them
+# (bootstrap.rs runs node_modules/.bin/tsx by absolute path, sidecar.rs runs
+# `node`), and npm's own bundled dependencies (tar, pacote, sigstore,
+# cross-spawn, ...) were most of this image's scanner findings.
+RUN npm ci --omit=dev && \
+    rm -rf /usr/lib/node_modules/npm /usr/bin/npm /usr/bin/npx /root/.npm
 COPY jwt-input-generator/ ./
 
 WORKDIR /rapidsnark
